@@ -1,0 +1,7 @@
+<Solution>
+  <Project Path="AuditWorker/AuditWorker.csproj" />
+  <Project Path="DashboardClient/DashboardClient.csproj" />
+  <Project Path="DashboardService/DashboardService.csproj" />
+  <Project Path="EventApi/EventApi.csproj" />
+  <Project Path="Shared/Shared.csproj" />
+</Solution>
