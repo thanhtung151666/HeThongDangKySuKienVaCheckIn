@@ -1,6 +1,40 @@
 @EventApi_HostAddress = http://localhost:5040
 
-GET {{EventApi_HostAddress}}/weatherforecast/
+### Phase 2 - Event management APIs (Swagger UI: GET {{EventApi_HostAddress}}/)
+
+### Create event (201)
+POST {{EventApi_HostAddress}}/events
+Content-Type: application/json
+
+{
+  "name": "Hoi thao .NET 10",
+  "description": "Phase 2 demo",
+  "location": "Ha Noi",
+  "startTime": "2027-01-20T13:00:00Z",
+  "endTime": "2027-01-20T16:00:00Z",
+  "capacity": 100
+}
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&keyword=NET&location=Ha%20Noi&sortBy=startTime&descending=false
 Accept: application/json
 
 ###
+GET {{EventApi_HostAddress}}/events/<event-id>
+Accept: application/json
+
+###
+PUT {{EventApi_HostAddress}}/events/<event-id>
+Content-Type: application/json
+
+{
+  "name": "Hoi thao .NET 10 (updated)",
+  "description": "Phase 2 demo",
+  "location": "Ha Noi",
+  "startTime": "2027-01-20T13:00:00Z",
+  "endTime": "2027-01-20T17:00:00Z",
+  "capacity": 120
+}
+
+###
+DELETE {{EventApi_HostAddress}}/events/<event-id>
