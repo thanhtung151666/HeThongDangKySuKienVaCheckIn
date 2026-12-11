@@ -1,141 +1,291 @@
-# HeThongDangKySuKienVaCheckIn (Event Registration & Check-in System)
 
-Phase 1: solution skeleton, Docker infrastructure (PostgreSQL + RabbitMQ in
-WSL2/Ubuntu), EF Core data model, initial migration and database creation.
-Phase 2: event management REST API in `EventApi` (CRUD `/events` with paging,
-search/filter/sort, validation, unified JSON errors, Swagger/OpenAPI).
-Registration/cancellation/check-in business logic is **not** implemented yet (later phases).
 
-## Architecture (this development machine)
+# HỆ THỐNG ĐĂNG KÝ SỰ KIỆN VÀ CHECK-IN
 
-- .NET 10 applications run on **Windows** (Visual Studio / `dotnet run`), solution file `EventSystem.slnx`.
-- PostgreSQL and RabbitMQ run in **Docker inside Ubuntu (WSL2)** and are reached from Windows through `localhost`.
-  Do **not** use the container names (`event-postgres`, `event-rabbitmq`) in Windows connection strings.
-- Windows path: `D:\HeThongDangKySuKienVaCheckIn`
-- WSL path: `/mnt/d/HeThongDangKySuKienVaCheckIn`
+## 1. Giới thiệu
 
-## Prerequisites
+**Hệ thống đăng ký sự kiện và check-in** là dự án được xây dựng nhằm hỗ trợ tổ chức, quản lý sự kiện, tiếp nhận đăng ký của người tham gia và theo dõi hoạt động check-in.
 
-- Windows + .NET SDK 10 (`dotnet --list-sdks`)
-- WSL2 Ubuntu with Docker Engine + Docker Compose v2
-- EF Core command-line tools: `dotnet ef --version` (this repo targets EF Core 10.0.16; install with
-  `dotnet tool install --global dotnet-ef --version 10.0.16`)
+Dự án sử dụng kiến trúc chia thành nhiều thành phần dịch vụ, kết hợp REST API, cơ sở dữ liệu PostgreSQL, RabbitMQ và SignalR để hướng tới khả năng xử lý nghiệp vụ và cập nhật dữ liệu theo thời gian thực.
 
-## 1. Configure secrets (never commit `.env`)
+Hiện tại, dự án đã hoàn thành nền tảng hạ tầng, cơ sở dữ liệu và chức năng quản lý sự kiện.
+
+## 2. Công nghệ sử dụng
+
+| Thành phần | Công nghệ |
+|---|---|
+| Ngôn ngữ lập trình | C# |
+| Nền tảng | ASP.NET Core .NET 10 |
+| ORM | Entity Framework Core 10 |
+| Cơ sở dữ liệu | PostgreSQL 16 |
+| Message Broker | RabbitMQ |
+| Giao tiếp thời gian thực | SignalR (trong kế hoạch triển khai Dashboard) |
+| Container | Docker, Docker Compose |
+| Môi trường phát triển | Windows, Visual Studio Code |
+| Môi trường chạy Docker | Ubuntu trên WSL 2 |
+
+## 3. Kiến trúc và cấu trúc dự án
+
+Dự án được tổ chức thành các project riêng biệt:
+
+```text
+HeThongDangKySuKienVaCheckIn/
+│
+├── EventSystem.slnx
+├── docker-compose.yml
+├── .env.example
+├── .gitignore
+├── README.md
+│
+├── EventApi/
+│   ├── Controllers/
+│   ├── Data/
+│   ├── DTOs/
+│   │   ├── Requests/
+│   │   └── Responses/
+│   ├── Exceptions/
+│   ├── Middleware/
+│   ├── Migrations/
+│   ├── Services/
+│   │   └── Interfaces/
+│   ├── Program.cs
+│   └── appsettings.json
+│
+├── DashboardService/
+│
+├── DashboardClient/
+│
+├── AuditWorker/
+│
+└── Shared/
+    ├── DTOs/
+    ├── Entities/
+    ├── Enums/
+    └── Events/
+```
+
+### Vai trò các thành phần
+
+- **EventApi:** Cung cấp REST API và xử lý nghiệp vụ quản lý sự kiện.
+- **DashboardService:** Thành phần dự kiến xử lý dữ liệu Dashboard và giao tiếp thời gian thực.
+- **DashboardClient:** Ứng dụng client dự kiến kết nối DashboardService.
+- **AuditWorker:** Dịch vụ nền dự kiến tiếp nhận sự kiện và ghi nhật ký hoạt động.
+- **Shared:** Chứa các entity, enum và event được sử dụng chung giữa các project.
+
+## 4. Chức năng hệ thống
+
+### 4.1. Các chức năng đã hoàn thành
+
+**Giai đoạn 1 – Xây dựng hạ tầng và cơ sở dữ liệu**
+
+- Thiết lập PostgreSQL 16 bằng Docker Compose.
+- Thiết lập RabbitMQ Management.
+- Cấu hình volume để lưu trữ dữ liệu lâu dài.
+- Xây dựng các entity chính:
+  - Event
+  - Participant
+  - Registration
+  - CheckIn
+  - AuditLog
+- Xây dựng ApplicationDbContext.
+- Tạo và áp dụng EF Core Migration.
+- Thiết lập các khóa chính, khóa ngoại, unique constraint và index.
+- Cấu hình biến môi trường và thông tin kết nối.
+
+**Giai đoạn 2 – Quản lý sự kiện**
+
+- Tạo sự kiện.
+- Xem danh sách sự kiện.
+- Tìm kiếm sự kiện theo từ khóa.
+- Lọc sự kiện theo địa điểm.
+- Phân trang dữ liệu.
+- Sắp xếp danh sách sự kiện.
+- Xem chi tiết sự kiện.
+- Cập nhật sự kiện.
+- Xóa sự kiện theo các điều kiện nghiệp vụ.
+- Kiểm tra dữ liệu đầu vào và xử lý lỗi tập trung.
+- Tích hợp Swagger để kiểm thử REST API.
+
+### 4.2. Các chức năng dự kiến triển khai
+
+**Giai đoạn 3 – Quản lý người tham gia và đăng ký**
+
+- Quản lý thông tin người tham gia.
+- Đăng ký tham gia sự kiện.
+- Kiểm tra điều kiện đăng ký và sức chứa sự kiện.
+- Ngăn đăng ký trùng lặp.
+- Hủy đăng ký.
+- Phát thông điệp đăng ký và hủy đăng ký qua RabbitMQ.
+
+**Giai đoạn 4 – Check-in và xử lý thông điệp**
+
+- Tạo mã check-in cho đăng ký.
+- Xác thực thông tin đăng ký.
+- Ngăn check-in nhiều lần.
+- Lưu thời gian check-in.
+- Phát thông điệp khi người tham gia check-in.
+- Hoàn thiện cơ chế trao đổi thông điệp qua RabbitMQ.
+
+**Giai đoạn 5 – Dashboard thời gian thực**
+
+- Xây dựng DashboardService.
+- Tích hợp SignalR Hub.
+- Xây dựng DashboardClient.
+- Cập nhật số lượng đăng ký và check-in theo thời gian thực.
+
+**Giai đoạn 6 – Audit và hoàn thiện hệ thống**
+
+- Hoàn thiện AuditWorker.
+- Tiếp nhận các thông điệp nghiệp vụ.
+- Lưu nhật ký hoạt động vào PostgreSQL.
+- Kiểm thử tích hợp toàn hệ thống.
+- Hoàn thiện tài liệu và hướng dẫn triển khai.
+
+## 5. Yêu cầu môi trường
+
+Trước khi chạy dự án, cần chuẩn bị:
+
+- Windows.
+- .NET SDK 10.
+- Visual Studio Code.
+- Ubuntu trên WSL 2.
+- Docker Engine.
+- Docker Compose.
+- Git.
+
+Lưu ý: Mã nguồn và các lệnh .NET được thực hiện trên Windows. Docker Engine và Docker Compose chạy bên trong Ubuntu WSL 2.
+
+## 6. Hướng dẫn cài đặt và chạy
+
+### Bước 1. Tải mã nguồn
+
+```powershell
+git clone https://github.com/thanhtung151666/HeThongDangKySuKienVaCheckIn.git
+
+cd HeThongDangKySuKienVaCheckIn
+```
+
+### Bước 2. Cấu hình biến môi trường
+
+Tạo file `.env` từ file mẫu:
 
 ```powershell
 Copy-Item .env.example .env
-# then edit .env and replace the change-me placeholders with local-only values
 ```
 
-`.env` is ignored by Git (with the single exception of `.env.example`). Both Docker Compose and the
-.NET apps read the same values:
+Mở file `.env`, điền các giá trị cấu hình phù hợp với môi trường của bạn.
 
-- PostgreSQL: `POSTGRES_USER` (default `postgres`), `POSTGRES_PASSWORD` (**required**), `POSTGRES_DB` (default `EventDb`), `POSTGRES_PORT` (default `5432`)
-- RabbitMQ: `RABBITMQ_USER` (default `eventuser`), `RABBITMQ_PASSWORD` (**required**), `RABBITMQ_PORT` (default `5672`), `RABBITMQ_MANAGEMENT_PORT` (default `15672`)
+Không đưa mật khẩu thật hoặc thông tin bí mật lên GitHub.
 
-## 2. Start the infrastructure (WSL2 / Ubuntu)
+### Bước 3. Khởi động PostgreSQL và RabbitMQ
 
-```bash
-cd /mnt/d/HeThongDangKySuKienVaCheckIn
-docker compose up -d            # creates/starts event-postgres (postgres:16) and event-rabbitmq (rabbitmq:3-management)
-docker compose ps               # both should become (healthy)
-docker exec event-postgres pg_isready -U postgres -d EventDb
-docker exec event-rabbitmq rabbitmq-diagnostics -q ping
-```
-
-Data survives container restarts in the named volumes `event_postgres_data` and `event_rabbitmq_data`.
-**Never run `docker compose down -v`** — it would delete those volumes.
-
-RabbitMQ management UI: <http://localhost:15672> (login with `RABBITMQ_USER` / `RABBITMQ_PASSWORD` from `.env`).
-
-## 3. Load `.env` into the current Windows PowerShell session
-
-The .NET apps do **not** read `.env` automatically. Load it before running EF commands or any app:
+Mở PowerShell và chạy:
 
 ```powershell
-Get-Content .\.env | ForEach-Object {
-  if ($_ -match '^\s*([^#=\s]+)=(.*)$') { [Environment]::SetEnvironmentVariable($matches[1].Trim(), $matches[2].Trim()) }
-}
+wsl -d Ubuntu -- docker compose up -d --wait
 ```
 
-Each new terminal needs this step (or set `POSTGRES_PASSWORD` / `ConnectionStrings__Default` in User Secrets / environment variables).
+Kiểm tra trạng thái container:
 
-## 4. Build and apply the database migration (Windows)
+```powershell
+wsl -d Ubuntu -- docker compose ps
+```
+
+### Bước 4. Cấu hình thông tin kết nối cho ứng dụng
+
+Ứng dụng .NET chạy trên Windows nên sử dụng `localhost` để kết nối đến các cổng đã được Docker Compose công bố.
+
+Ví dụ:
+
+- PostgreSQL: `localhost:5432`
+- RabbitMQ: `localhost:5672`
+- RabbitMQ Management: `http://localhost:15672`
+
+Đảm bảo các biến môi trường hoặc User Secrets đã được cấu hình theo tên mà ứng dụng đang sử dụng.
+
+Lưu ý: .NET không tự động đọc file `.env`. Cần nạp biến môi trường vào phiên PowerShell hoặc sử dụng User Secrets/Environment Variables.
+
+### Bước 5. Khôi phục package và build dự án
+
+Tại thư mục gốc dự án, chạy:
 
 ```powershell
 dotnet restore EventSystem.slnx
+
 dotnet build EventSystem.slnx
-dotnet ef database update --project EventApi\EventApi.csproj --startup-project EventApi\EventApi.csproj
-dotnet ef migrations list --project EventApi\EventApi.csproj --startup-project EventApi\EventApi.csproj --no-build
 ```
 
-Create a new migration after model changes:
+### Bước 6. Chạy EventApi
 
 ```powershell
-dotnet ef migrations add <Name> --project EventApi\EventApi.csproj --startup-project EventApi\EventApi.csproj
+dotnet run --project EventApi -- --urls http://localhost:5041
 ```
 
-## 5. Run an application (Windows)
+Nếu cổng 5040 khả dụng, có thể sử dụng cổng mặc định của ứng dụng.
 
-```powershell
-dotnet run --project EventApi\EventApi.csproj        # http://localhost:5040 -> Swagger UI (Phase 2). Load .env first (step 3); if port 5040 is already in use, add --urls http://localhost:5041 and open that URL instead.
-dotnet run --project DashboardService\DashboardService.csproj
-dotnet run --project AuditWorker\AuditWorker.csproj
-```
+### Bước 7. Truy cập API và Swagger
 
-## Phase 2 - Event management API (`EventApi`)
+Khi EventApi đã khởi động thành công:
 
-Structure: `Controllers/EventsController.cs`, `Services/IEventService.cs` + `Services/EventService.cs`,
-`DTOs/Requests` (`CreateEventRequest`, `UpdateEventRequest`, `EventListQuery`),
-`DTOs/Responses` (`EventResponse`, `PagedEventsResponse<T>`, `ApiErrorResponse`),
-`Exceptions` (`AppException`, `NotFoundException`, `ConflictException`),
-`Middleware` (`GlobalExceptionHandler`, `ApiErrorResponseWriter`). Data comes from PostgreSQL via EF Core;
-entities are never returned directly.
+- Swagger UI: `http://localhost:5041/`
+- Swagger JSON: `http://localhost:5041/swagger/v1/swagger.json`
+- OpenAPI JSON: `http://localhost:5041/openapi/v1.json`
 
-| Method | Route | Success | Errors |
-|---|---|---|---|
-| POST | `/events` | 201 + `Location` header | 400 invalid input |
-| GET | `/events?page=1&pageSize=10&keyword=&location=&sortBy=startTime&descending=false` | 200 paged list | 400 invalid query |
-| GET | `/events/{id}` | 200 detail (+ `registeredCount`) | 404 not found |
-| PUT | `/events/{id}` | 200 updated event | 400 invalid input; 404; 409 capacity below valid registrations |
-| DELETE | `/events/{id}` | 204 (only when no registrations) | 404; 409 event already has registrations |
+## 7. Danh sách API hiện tại
 
-Validation: `Name`/`Location` required (max 256), `Description` max 1024, `EndTime > StartTime`
-(also enforced by DB check constraints), `Capacity > 0`; model-binding errors return the unified
-`ApiErrorResponse` JSON (`statusCode`, `message`, `errors` by field, `traceId`, `timestamp`).
-List query: `page >= 1`, `pageSize` 1-100 (clamped), `keyword`/`location` are case-insensitive contains
-matches, `sortBy` one of `startTime` (default), `endTime`, `createdAt`, `capacity`, `name`.
+| Phương thức | Endpoint | Chức năng |
+|---|---|---|
+| POST | `/events` | Tạo sự kiện |
+| GET | `/events` | Lấy danh sách sự kiện |
+| GET | `/events/{id}` | Xem chi tiết sự kiện |
+| PUT | `/events/{id}` | Cập nhật sự kiện |
+| DELETE | `/events/{id}` | Xóa sự kiện |
 
-Swagger: UI at `http://localhost:5040/` (Development only), Swashbuckle document at
-`/swagger/v1/swagger.json`; the built-in OpenAPI document from Phase 1 remains at `/openapi/v1.json`.
-Ready-made requests are in `EventApi/EventApi.http`.
+API danh sách hỗ trợ phân trang, tìm kiếm, lọc địa điểm và sắp xếp.
 
-## Configuration model
+## 8. Cấu trúc cơ sở dữ liệu
 
-- `appsettings*.json` contains the password-free base connections (`Host=localhost;Port=5432;Database=EventDb;Username=postgres` and RabbitMQ `localhost:5672`, user `eventuser`, no password).
-- Real passwords are injected at runtime from environment variables: `POSTGRES_PASSWORD` (and, in later phases, `RABBITMQ_PASSWORD` / `RabbitMQ__Password`), or a full `ConnectionStrings__Default` environment variable / User Secrets value. `EventApi` merges `POSTGRES_PASSWORD` into the connection string with `NpgsqlConnectionStringBuilder`; the design-time factory does the same for EF commands.
-- Connection names may include `ConnectionStrings:Default` in `appsettings.json` and be overridden with the environment variable `ConnectionStrings__Default` (the `:` separator env-var form is not usable on Windows).
+Các bảng chính hiện có:
 
-## Data model (Shared)
+| Bảng | Mô tả |
+|---|---|
+| Events | Lưu thông tin sự kiện |
+| Participants | Lưu thông tin người tham gia |
+| Registrations | Lưu thông tin đăng ký |
+| CheckIns | Lưu thông tin check-in |
+| AuditLogs | Lưu nhật ký hoạt động |
+| __EFMigrationsHistory | Theo dõi lịch sử Migration của EF Core |
 
-Entities in `Shared/Entities`: `Event`, `Participant`, `Registration`, `CheckIn`, `AuditLog`.
-Enums in `Shared/Enums`: `RegistrationStatus` (`Registered`, `Cancelled`), `CheckInStatus` (`CheckedIn`, `Failed`).
-Event contracts in `Shared/Events`: `ParticipantRegistered`, `ParticipantCancelled`, `ParticipantCheckedIn` (contracts only — no publisher/consumer yet).
+Cơ sở dữ liệu sử dụng các ràng buộc khóa ngoại, unique constraint, index và check constraint để bảo đảm tính toàn vẹn dữ liệu.
 
-Key constraints (migration `20261211140054_InitialCreate`):
+## 9. Kiểm thử
 
-- Unique: `Participant.Email`, `Registration.RegistrationCode`, `(Registration.EventId, Registration.ParticipantId)`, `CheckIn.RegistrationId` (one-to-one).
-- Foreign keys: `Registration -> Event` (Cascade), `Registration -> Participant` (Restrict), `CheckIn -> Registration` (Cascade).
-- Check constraints: `Events.EndTime > Events.StartTime`, `Events.Capacity > 0`, participant email format.
-- Query indexes on start time, event/participant ids, check-in time and audit fields.
+Trong giai đoạn 2, các API quản lý sự kiện đã được kiểm thử với kết quả:
 
-## Phase 1 verification checklist
+- Tổng số trường hợp kiểm thử: 27.
+- Số trường hợp thành công: 27.
+- Số trường hợp thất bại: 0.
 
-- [x] `docker compose ps` — `event-postgres` + `event-rabbitmq` healthy
-- [x] `rabbitmq-diagnostics -q ping` succeeds; management UI returns HTTP 200 at `localhost:15672`
-- [x] `dotnet build EventSystem.slnx` succeeds on Windows
-- [x] `dotnet ef database update` applied `20261211140054_InitialCreate`
-- [x] `EventDb` contains `Events`, `Participants`, `Registrations`, `CheckIns`, `AuditLogs`, `__EFMigrationsHistory`
-- [x] Restarting `event-postgres` keeps all tables (named volume persistence)
-- [x] EventApi starts on Windows and answers on `localhost:5040`
+Các nội dung kiểm thử bao gồm tạo, xem, tìm kiếm, lọc, phân trang, cập nhật, xóa sự kiện, kiểm tra dữ liệu đầu vào và xử lý các trường hợp vi phạm quy tắc nghiệp vụ.
+
+## 10. Quản lý phiên bản
+
+Dự án sử dụng Git và GitHub để quản lý mã nguồn.
+
+Repository:
+
+https://github.com/thanhtung151666/HeThongDangKySuKienVaCheckIn
+
+
+## 11. Tác giả
+
+**Dự án:** Hệ thống đăng ký sự kiện và check-in
+
+**Nền tảng:** ASP.NET Core .NET 10
+
+**Ngôn ngữ:** C#
+
+**Cơ sở dữ liệu:** PostgreSQL
+
+**Quản lý mã nguồn:** Git và GitHub
+
