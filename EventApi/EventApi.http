@@ -19,6 +19,62 @@ Content-Type: application/json
 GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&keyword=NET&location=Ha%20Noi&sortBy=startTime&descending=false
 Accept: application/json
 
+### Phase 2 - Lọc theo khoảng thời gian bắt đầu (startFrom/startTo lọc StartTime, gồm biên, UTC)
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&startFrom=2027-01-01T00%3A00%3A00Z&startTo=2027-01-31T23%3A59%3A59Z
+Accept: application/json
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&startFrom=2027-01-01T00%3A00%3A00Z
+Accept: application/json
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&startTo=2027-01-31T23%3A59%3A59Z
+Accept: application/json
+
+### Phase 2 - Lọc theo khoảng thời gian kết thúc (endFrom/endTo lọc EndTime, gồm biên, UTC)
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&endFrom=2027-01-01T00%3A00%3A00Z&endTo=2027-01-31T23%3A59%3A59Z
+Accept: application/json
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&endFrom=2027-01-01T00%3A00%3A00Z
+Accept: application/json
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&endTo=2027-01-31T23%3A59%3A59Z
+Accept: application/json
+
+### Phase 2 - Lọc theo trạng thái (upcoming: chưa bắt đầu, ongoing: đang diễn ra, completed: đã kết thúc)
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&status=upcoming
+Accept: application/json
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&status=ongoing
+Accept: application/json
+
+###
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=10&status=completed
+Accept: application/json
+
+### Phase 2 - Kết hợp nhiều bộ lọc + sắp xếp + phân trang sau khi lọc
+GET {{EventApi_HostAddress}}/events?page=1&pageSize=2&keyword=NET&location=Ha%20Noi&startFrom=2027-01-01T00%3A00%3A00Z&startTo=2027-01-31T23%3A59%3A59Z&status=upcoming&sortBy=startTime&descending=false
+Accept: application/json
+
+### Phase 2 - Khoảng thời gian không hợp lệ (400): startFrom > startTo
+GET {{EventApi_HostAddress}}/events?startFrom=2027-02-01T00%3A00%3A00Z&startTo=2027-01-01T00%3A00%3A00Z
+Accept: application/json
+
+### Phase 2 - Khoảng thời gian không hợp lệ (400): endFrom > endTo
+GET {{EventApi_HostAddress}}/events?endFrom=2027-02-01T00%3A00%3A00Z&endTo=2027-01-01T00%3A00%3A00Z
+Accept: application/json
+
+### Phase 2 - Định dạng ngày giờ không hợp lệ (400)
+GET {{EventApi_HostAddress}}/events?startFrom=not-a-date
+Accept: application/json
+
+### Phase 2 - Giá trị status không hợp lệ (400)
+GET {{EventApi_HostAddress}}/events?status=invalid
+Accept: application/json
+
 ###
 GET {{EventApi_HostAddress}}/events/<event-id>
 Accept: application/json

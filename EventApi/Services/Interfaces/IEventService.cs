@@ -11,7 +11,11 @@ public interface IEventService
 
     /// <summary>
     /// Lấy danh sách sự kiện từ PostgreSQL với phân trang, tìm kiếm theo tên,
-    /// lọc theo địa điểm và sắp xếp theo các tham số truy vấn.
+    /// lọc theo địa điểm, lọc theo khoảng thời gian bắt đầu/kết thúc
+    /// (startFrom, startTo, endFrom, endTo), lọc theo trạng thái suy ra từ thời gian
+    /// hiện tại UTC (status: upcoming, ongoing, completed) và sắp xếp theo các tham số truy vấn.
+    /// Ném BadRequestException (400) nếu mốc From lớn hơn mốc To tương ứng
+    /// hoặc status không thuộc ba giá trị trên.
     /// </summary>
     Task<PagedEventsResponse<EventResponse>> GetListAsync(EventListQuery query, CancellationToken cancellationToken = default);
 

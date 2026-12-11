@@ -43,12 +43,12 @@ public class EventsController : ControllerBase
     }
 
     /// <summary>Lấy danh sách sự kiện.</summary>
-    /// <param name="query">Tham số phân trang, tìm kiếm theo tên (keyword), lọc theo địa điểm (location) và sắp xếp (sortBy, descending).</param>
+    /// <param name="query">Tham số phân trang, tìm kiếm theo tên (keyword), lọc theo địa điểm (location), lọc theo khoảng thời gian bắt đầu/kết thúc (startFrom, startTo, endFrom, endTo), lọc theo trạng thái (status: upcoming, ongoing, completed) và sắp xếp (sortBy, descending).</param>
     /// <param name="cancellationToken">Token hủy thao tác.</param>
     /// <response code="200">Danh sách sự kiện (đã phân trang).</response>
     /// <response code="400">Tham số truy vấn không hợp lệ.</response>
     [HttpGet]
-    [SwaggerOperation(Summary = "Lấy danh sách sự kiện", Description = "Hỗ trợ phân trang (page, pageSize), tìm kiếm theo tên (keyword), lọc theo địa điểm (location), sắp xếp theo thời gian bắt đầu mặc định (sortBy: startTime, endTime, createdAt, capacity, name; descending).")]
+    [SwaggerOperation(Summary = "Lấy danh sách sự kiện", Description = "Hỗ trợ phân trang (page, pageSize), tìm kiếm theo tên (keyword), lọc theo địa điểm (location), lọc theo khoảng thời gian (startFrom/startTo lọc StartTime, endFrom/endTo lọc EndTime, gồm biên, ISO 8601 theo UTC), lọc theo trạng thái suy ra từ thời gian hiện tại UTC (status: upcoming = chưa bắt đầu, ongoing = đang diễn ra, completed = đã kết thúc), sắp xếp theo thời gian bắt đầu mặc định (sortBy: startTime, endTime, createdAt, capacity, name; descending). Trả 400 nếu startFrom > startTo, endFrom > endTo hoặc status không thuộc ba giá trị trên.")]
     [ProducesResponseType(typeof(PagedEventsResponse<EventResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status500InternalServerError)]

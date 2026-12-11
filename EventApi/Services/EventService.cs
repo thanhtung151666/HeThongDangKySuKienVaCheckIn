@@ -57,6 +57,19 @@ public class EventService : IEventService
         var keyword = string.IsNullOrWhiteSpace(query.Keyword) ? null : query.Keyword.Trim();
         var location = string.IsNullOrWhiteSpace(query.Location) ? null : query.Location.Trim();
 
+        // Chuẩn hóa mốc thời gian về UTC và kiểm tra khoảng thời gian hợp lệ trước khi truy vấn.
+        // Định dạng ngày giờ sai đã bị model binding trả 400; ở đây chỉ còn kiểm tra From <= To.
+        var startFromUtc = ToUtcOrNull(query.StartFrom);
+        var startToUtc = ToUtcOrNull(query.StartTo);
+        var endFromUtc = ToUtcOrNull(query.EndFrom);
+        var endToUtc = ToUtcOrNull(query.EndTo);
+        EnsureRangeNotInverted(startFromUtc, startToUtc, "startFrom", "startTo");
+        EnsureRangeNotInverted(endFromUtc, endToUtc, "endFrom", "endTo");
+
+        var status = NormalizeStatus(query.Status);
+        // Chụp thời điểm hiện tại (UTC) một lần cho toàn bộ request để các điều kiện trạng thái nhất quán.
+        var nowUtc = DateTimeOffset.UtcNow;
+
         IQueryable<Event> events = _dbContext.Events.AsNoTracking();
 
         if (keyword is not null)
@@ -67,6 +80,41 @@ public class EventService : IEventService
         if (location is not null)
         {
             events = events.Where(e => EF.Functions.ILike(e.Location, $"%{location}%"));
+        }
+
+        // Lọc theo khoảng thời gian, gồm cả hai biên (From: >=, To: <=) như đã mô tả trong EventListQuery.
+        if (startFromUtc.HasValue)
+        {
+            events = events.Where(e => e.StartTime >= startFromUtc.Value);
+        }
+
+        if (startToUtc.HasValue)
+        {
+            events = events.Where(e => e.StartTime <= startToUtc.Value);
+        }
+
+        if (endFromUtc.HasValue)
+        {
+            events = events.Where(e => e.EndTime >= endFromUtc.Value);
+        }
+
+        if (endToUtc.HasValue)
+        {
+            events = events.Where(e => e.EndTime <= endToUtc.Value);
+        }
+
+        // Trạng thái được suy ra từ thời gian hiện tại (UTC); ba trạng thái phân hoạch toàn bộ tập sự kiện.
+        switch (status)
+        {
+            case "upcoming":
+                events = events.Where(e => e.StartTime > nowUtc);
+                break;
+            case "ongoing":
+                events = events.Where(e => e.StartTime <= nowUtc && e.EndTime > nowUtc);
+                break;
+            case "completed":
+                events = events.Where(e => e.EndTime <= nowUtc);
+                break;
         }
 
         var totalCount = await events.CountAsync(cancellationToken);
@@ -198,5 +246,36 @@ public class EventService : IEventService
     {
         var trimmed = value?.Trim();
         return string.IsNullOrEmpty(trimmed) ? null : trimmed;
+    }
+
+    private static DateTimeOffset? ToUtcOrNull(DateTimeOffset? value) => value?.ToUniversalTime();
+
+    private static void EnsureRangeNotInverted(
+        DateTimeOffset? fromUtc,
+        DateTimeOffset? toUtc,
+        string fromName,
+        string toName)
+    {
+        if (fromUtc.HasValue && toUtc.HasValue && fromUtc.Value > toUtc.Value)
+        {
+            throw new BadRequestException(
+                $"Tham số '{fromName}' không được lớn hơn '{toName}'.");
+        }
+    }
+
+    private static string? NormalizeStatus(string? status)
+    {
+        var normalized = string.IsNullOrWhiteSpace(status) ? null : status.Trim().ToLowerInvariant();
+        if (normalized is null)
+        {
+            return null;
+        }
+
+        return normalized switch
+        {
+            "upcoming" or "ongoing" or "completed" => normalized,
+            _ => throw new BadRequestException(
+                "Tham số 'status' chỉ nhận các giá trị: upcoming, ongoing, completed.")
+        };
     }
 }

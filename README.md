@@ -98,6 +98,8 @@ HeThongDangKySuKienVaCheckIn/
 - Xem danh sách sự kiện.
 - Tìm kiếm sự kiện theo từ khóa.
 - Lọc sự kiện theo địa điểm.
+- Lọc sự kiện theo khoảng thời gian bắt đầu (`startFrom`, `startTo`) và thời gian kết thúc (`endFrom`, `endTo`), gồm biên, theo UTC.
+- Lọc sự kiện theo trạng thái suy ra từ thời gian hiện tại (`status`: `upcoming` = chưa bắt đầu, `ongoing` = đang diễn ra, `completed` = đã kết thúc).
 - Phân trang dữ liệu.
 - Sắp xếp danh sách sự kiện.
 - Xem chi tiết sự kiện.
@@ -243,6 +245,20 @@ Khi EventApi đã khởi động thành công:
 
 API danh sách hỗ trợ phân trang, tìm kiếm, lọc địa điểm và sắp xếp.
 
+### Tham số của `GET /events`
+
+| Tham số | Mô tả |
+|---|---|
+| `page`, `pageSize` | Phân trang (trang bắt đầu từ 1, `pageSize` tối đa 100). |
+| `keyword` | Tìm kiếm theo tên sự kiện, không phân biệt hoa thường. |
+| `location` | Lọc theo địa điểm, không phân biệt hoa thường. |
+| `startFrom` / `startTo` | Lọc theo thời gian bắt đầu: `StartTime >= startFrom`, `StartTime <= startTo` (gồm biên, ISO 8601, theo UTC). |
+| `endFrom` / `endTo` | Lọc theo thời gian kết thúc: `EndTime >= endFrom`, `EndTime <= endTo` (gồm biên, ISO 8601, theo UTC). |
+| `status` | Lọc theo trạng thái tính từ thời gian hiện tại (UTC): `upcoming` (`StartTime > now`), `ongoing` (`StartTime <= now < EndTime`), `completed` (`EndTime <= now`). Không phân biệt hoa thường. |
+| `sortBy`, `descending` | Sắp xếp: `startTime` (mặc định), `endTime`, `createdAt`, `capacity`, `name`; `descending=true` để giảm dần. |
+
+Validation: định dạng ngày giờ sai, `startFrom > startTo`, `endFrom > endTo` hoặc `status` không thuộc ba giá trị trên đều trả lỗi **400** theo JSON lỗi thống nhất `ApiErrorResponse`. `totalCount` được tính sau khi áp dụng toàn bộ bộ lọc, nên phân trang luôn đúng với dữ liệu đã lọc.
+
 ## 8. Cấu trúc cơ sở dữ liệu
 
 Các bảng chính hiện có:
@@ -265,6 +281,14 @@ Trong giai đoạn 2, các API quản lý sự kiện đã được kiểm thử
 - Tổng số trường hợp kiểm thử: 27.
 - Số trường hợp thành công: 27.
 - Số trường hợp thất bại: 0.
+
+Kiểm thử bổ sung cho `GET /events` (lọc theo khoảng thời gian và trạng thái, 2026-12-11):
+
+- Tổng số trường hợp kiểm thử: 26.
+- Số trường hợp thành công: 26.
+- Số trường hợp thất bại: 0.
+
+Bao gồm: lọc theo từng khoảng (`startFrom`, `startTo`, `endFrom`, `endTo`, cả hai biên), biên gồm trọn hai đầu, từng trạng thái `upcoming`/`ongoing`/`completed` (kể cả viết hoa), không có kết quả phù hợp, các trường hợp lỗi 400 (khoảng nghịch `From > To`, định dạng ngày giờ sai, `status` lạ), kết hợp nhiều bộ lọc, phân trang sau khi lọc và hồi quy các API cũ (keyword/location, sắp xếp, `POST`/`GET by id`/`PUT`/`DELETE`).
 
 Các nội dung kiểm thử bao gồm tạo, xem, tìm kiếm, lọc, phân trang, cập nhật, xóa sự kiện, kiểm tra dữ liệu đầu vào và xử lý các trường hợp vi phạm quy tắc nghiệp vụ.
 
